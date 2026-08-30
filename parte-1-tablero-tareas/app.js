@@ -21,6 +21,9 @@ function crearGeneradorId() {
 const generarId = crearGeneradorId();
 
 // ===== PASO 4 =====
+// Checkpoint de comprensión: uso switch porque todas las ramas comparan
+// la misma variable (prioridad) contra valores fijos conocidos de antemano,
+// sin rangos ni condiciones combinadas — es el caso ideal para switch.
 function obtenerConfigPrioridad(prioridad) {
   switch (prioridad) {
     case "alta":
@@ -75,10 +78,13 @@ function agregarTarea() {
 
   const elemento = crearElementoTarea(nuevaTarea);
   tablero.appendChild(elemento);
+
+  actualizarStats();
 }
 
 document.querySelector("#btn-agregar").addEventListener("click", agregarTarea);
 
+// ===== PASO 6 =====
 function actualizarStats() {
   // reduce: construye un objeto { estado: cantidad } a partir del array de tareas
   const conteos = tareas.reduce((acumulador, tarea) => {
@@ -100,21 +106,44 @@ function actualizarStats() {
 // Estado inicial del resumen (tablero vacío)
 actualizarStats();
 
-function agregarTarea() {
-  const titulo      = leerCampo("#input-titulo");
-  const descripcion = leerCampo("#input-descripcion");
-  const prioridad    = document.querySelector("#select-prioridad").value;
+// ===== PASO 7 — Estrategia A: actualización dirigida =====
+function actualizarEstadoEnDOM(id, nuevoEstado) {
+  const elementoTarea = tablero.querySelector(`[data-id="${id}"]`);
+  if (!elementoTarea) return;
 
-  if (!titulo || !descripcion) {
-    alert("El título y la descripción son obligatorios.");
+  SECUENCIA_ESTADOS.forEach(estado => elementoTarea.classList.remove(`estado-${estado}`));
+  elementoTarea.classList.add(`estado-${nuevoEstado}`);
+
+  const badgeEstado = elementoTarea.querySelector(".badge-estado");
+  badgeEstado.textContent = nuevoEstado;
+
+  if (nuevoEstado === "completada") {
+    const btnAvanzar = elementoTarea.querySelector(".btn-avanzar");
+    if (btnAvanzar) btnAvanzar.remove();
+  }
+}
+
+// Delegación: un solo listener en el tablero para ambas acciones (avanzar y eliminar)
+tablero.addEventListener("click", (e) => {
+  const boton = e.target.closest("button[data-action]");
+  if (!boton) return;
+
+  const id = Number(boton.dataset.id);
+
+  if (boton.dataset.action === "eliminar") {
+    tareas = tareas.filter(t => t.id !== id);
+    boton.closest(".tarea").remove();
+    actualizarStats();
     return;
   }
 
-  const nuevaTarea = { id: generarId(), titulo, descripcion, prioridad, estado: "pendiente" };
-  tareas.push(nuevaTarea);
+  if (boton.dataset.action === "avanzar") {
+    const tarea = tareas.find(t => t.id === id);
+    const indiceActual = SECUENCIA_ESTADOS.indexOf(tarea.estado);
+    tarea.estado = SECUENCIA_ESTADOS[indiceActual + 1];
 
-  const elemento = crearElementoTarea(nuevaTarea);
-  tablero.appendChild(elemento);
+    actualizarEstadoEnDOM(id, tarea.estado);
 
-  actualizarStats(); // ← esta línea es nueva
-}
+    actualizarStats();
+  }
+});
