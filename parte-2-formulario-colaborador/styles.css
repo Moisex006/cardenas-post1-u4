@@ -27,3 +27,14 @@
 .msg-error.visible {
   display: block;
 }
+
+#mensaje-exito {
+  display: none;
+  color: #2E7D32;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+#mensaje-exito.visible {
+  display: block;
+}
