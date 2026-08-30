@@ -1,0 +1,205 @@
+"use strict";
+
+// ===== PASO 3 — Funciones de retroalimentación ====================
+function mostrarError(campoId, mensaje) {
+  const campo = document.querySelector(`#${campoId}`);
+  const span  = document.querySelector(`#error-${campoId}`);
+
+  campo.classList.add("invalido");
+  campo.classList.remove("valido");
+  span.textContent = mensaje;
+  span.classList.add("visible");
+}
+
+function limpiarError(campoId) {
+  const campo = document.querySelector(`#${campoId}`);
+  const span  = document.querySelector(`#error-${campoId}`);
+
+  campo.classList.remove("invalido");
+  campo.classList.add("valido");
+  span.textContent = "";
+  span.classList.remove("visible");
+}
+
+function limpiarTodo() {
+  ["nombre", "email", "username", "password", "confirmar", "rol", "equipo", "horas", "terminos"]
+    .forEach(id => limpiarError(id));
+}
+
+// ===== PASO 4 — Validadores base ====================================
+function validarNombre() {
+  const campo = document.querySelector("#nombre");
+  if (campo.validity.valueMissing) {
+    mostrarError("nombre", "El nombre es obligatorio.");
+    return false;
+  }
+  if (campo.validity.tooShort) {
+    mostrarError("nombre", `El nombre debe tener al menos ${campo.minLength} caracteres.`);
+    return false;
+  }
+  limpiarError("nombre");
+  return true;
+}
+
+function validarEmail() {
+  const campo = document.querySelector("#email");
+  if (campo.validity.valueMissing) {
+    mostrarError("email", "El correo es obligatorio.");
+    return false;
+  }
+  if (campo.validity.typeMismatch) {
+    mostrarError("email", "El formato del correo no es válido.");
+    return false;
+  }
+  limpiarError("email");
+  return true;
+}
+
+// Checkpoint de comprensión: reutilizo el pattern nativo del HTML (Paso 2)
+// en vez de repetir la misma regla como una expresión regular manual en JS,
+// para no tener la validación de formato duplicada en dos lugares.
+function validarUsername() {
+  const campo = document.querySelector("#username");
+  if (campo.validity.valueMissing) {
+    mostrarError("username", "El nombre de usuario es obligatorio.");
+    return false;
+  }
+  if (campo.validity.patternMismatch) {
+    mostrarError("username", "Use 4 a 20 caracteres: letras, números o guion bajo, sin espacios.");
+    return false;
+  }
+  limpiarError("username");
+  return true;
+}
+
+// Decisión de diseño: Estrategia B — validaciones independientes encadenadas.
+// Cada regla (mayúscula, número, caracter especial) se revisa por separado
+// y muestra su propio mensaje, para que el usuario sepa exactamente qué falta.
+function validarPassword() {
+  const campo = document.querySelector("#password");
+  const valor = campo.value;
+
+  if (campo.validity.valueMissing) {
+    mostrarError("password", "La contraseña es obligatoria.");
+    return false;
+  }
+  if (campo.validity.tooShort) {
+    mostrarError("password", "La contraseña debe tener al menos 8 caracteres.");
+    return false;
+  }
+  if (!/[A-Z]/.test(valor)) {
+    mostrarError("password", "Falta al menos una letra mayúscula.");
+    return false;
+  }
+  if (!/[0-9]/.test(valor)) {
+    mostrarError("password", "Falta al menos un número.");
+    return false;
+  }
+  if (!/[^A-Za-z0-9]/.test(valor)) {
+    mostrarError("password", "Falta al menos un carácter especial (por ejemplo: # ! % &).");
+    return false;
+  }
+
+  limpiarError("password");
+  return true;
+}
+
+// ===== PASO 5 — Confirmar contraseña y campo condicional "equipo" ====
+function validarConfirmar() {
+  const password  = document.querySelector("#password").value;
+  const confirmar = document.querySelector("#confirmar").value;
+  if (!confirmar) {
+    mostrarError("confirmar", "La confirmación es obligatoria.");
+    return false;
+  }
+  if (password !== confirmar) {
+    mostrarError("confirmar", "Las contraseñas no coinciden.");
+    return false;
+  }
+  limpiarError("confirmar");
+  return true;
+}
+
+const selectRol   = document.querySelector("#rol");
+const grupoEquipo = document.querySelector("#grupo-equipo");
+
+selectRol.addEventListener("change", () => {
+  const esLider = selectRol.value === "lider";
+  grupoEquipo.classList.toggle("oculto", !esLider);
+
+  // Decisión de diseño: Estrategia A — alternar el atributo required nativo.
+  // Así checkValidity()/validity.valueMissing reflejan automáticamente si
+  // el campo aplica o no, aprovechando la Constraint Validation API.
+  document.querySelector("#equipo").required = esLider;
+
+  if (!esLider) limpiarError("equipo");
+});
+
+function validarEquipo() {
+  const campo = document.querySelector("#equipo");
+  if (!campo.required) return true; // el campo no aplica si el rol no es Líder
+
+  if (campo.validity.valueMissing) {
+    mostrarError("equipo", "Indique el equipo a cargo para el rol de Líder.");
+    return false;
+  }
+  limpiarError("equipo");
+  return true;
+}
+
+// ===== PASO 6 — Validación de rol y horas ====================
+function validarRol() {
+  const campo = document.querySelector("#rol");
+  if (campo.validity.valueMissing) {
+    mostrarError("rol", "Seleccione un rol.");
+    return false;
+  }
+  limpiarError("rol");
+  return true;
+}
+
+function validarHoras() {
+  const campo = document.querySelector("#horas");
+  if (campo.validity.valueMissing) {
+    mostrarError("horas", "Indique las horas disponibles por semana.");
+    return false;
+  }
+  if (campo.validity.rangeUnderflow) {
+    mostrarError("horas", `Debe disponer al menos de ${campo.min} horas semanales.`);
+    return false;
+  }
+  if (campo.validity.rangeOverflow) {
+    mostrarError("horas", `No puede superar las ${campo.max} horas semanales.`);
+    return false;
+  }
+  limpiarError("horas");
+  return true;
+}
+
+// ===== PASO 7 — Validación del checkbox de términos ====================
+function validarTerminos() {
+  const campo = document.querySelector("#terminos");
+  if (!campo.checked) {
+    mostrarError("terminos", "Debe aceptar los términos para continuar.");
+    return false;
+  }
+  limpiarError("terminos");
+  return true;
+}
+
+// ===== PASO 8 — Validación en tiempo real ====================
+document.querySelector("#nombre")   .addEventListener("blur", validarNombre);
+document.querySelector("#email")    .addEventListener("blur", validarEmail);
+document.querySelector("#username") .addEventListener("blur", validarUsername);
+document.querySelector("#password") .addEventListener("blur", validarPassword);
+document.querySelector("#confirmar").addEventListener("blur", validarConfirmar);
+document.querySelector("#rol")      .addEventListener("change", validarRol);
+document.querySelector("#equipo")   .addEventListener("blur", validarEquipo);
+document.querySelector("#horas")    .addEventListener("blur", validarHoras);
+document.querySelector("#terminos") .addEventListener("change", validarTerminos);
+
+// Limpiar error al comenzar a escribir la confirmación
+document.querySelector("#confirmar").addEventListener("input", () => {
+  if (document.querySelector("#confirmar").value) limpiarError("confirmar");
+});
+

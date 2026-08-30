@@ -11,3 +11,19 @@
   color: #C62828;
   font-size: 0.85em;
 }
+
+.invalido {
+  border-color: #C62828;
+}
+
+.valido {
+  border-color: #2E7D32;
+}
+
+.msg-error {
+  display: none;
+}
+
+.msg-error.visible {
+  display: block;
+}
