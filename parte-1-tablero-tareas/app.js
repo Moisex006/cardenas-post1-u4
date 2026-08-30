@@ -147,3 +147,34 @@ tablero.addEventListener("click", (e) => {
     actualizarStats();
   }
 });
+
+// ===== PASO 8 =====
+const btnsFiltroEstado = document.querySelectorAll(".btn-filtro-estado");
+
+btnsFiltroEstado.forEach(btn => {
+  btn.addEventListener("click", () => {
+    btnsFiltroEstado.forEach(b => b.classList.remove("activo"));
+    btn.classList.add("activo");
+    filtroEstado = btn.dataset.estado;
+    aplicarFiltros();
+  });
+});
+
+document.querySelector("#select-filtro-prioridad").addEventListener("change", (e) => {
+  filtroPrioridad = e.target.value;
+  aplicarFiltros();
+});
+
+function aplicarFiltros() {
+  const todasLasTareas = tablero.querySelectorAll(".tarea");
+
+  todasLasTareas.forEach(elementoTarea => {
+    const id = Number(elementoTarea.dataset.id);
+    const tarea = tareas.find(t => t.id === id);
+
+    const coincideEstado    = filtroEstado === "todas" || tarea.estado === filtroEstado;
+    const coincidePrioridad = filtroPrioridad === "todas" || tarea.prioridad === filtroPrioridad;
+
+    elementoTarea.classList.toggle("oculta", !(coincideEstado && coincidePrioridad));
+  });
+}
