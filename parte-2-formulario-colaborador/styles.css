@@ -1,0 +1,13 @@
+.oculto {
+  display: none;
+}
+
+.campo-grupo {
+  margin-bottom: 12px;
+}
+
+.msg-error {
+  display: block;
+  color: #C62828;
+  font-size: 0.85em;
+}
